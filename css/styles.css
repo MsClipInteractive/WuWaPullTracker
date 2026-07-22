@@ -1,0 +1,274 @@
+:root {
+  color-scheme: light dark;
+  --bg: #14151f;
+  --panel: #1e2030;
+  --panel-alt: #262940;
+  --border: #383c58;
+  --text: #e8e9f3;
+  --text-dim: #9a9db8;
+  --accent: #7c8cff;
+  --accent-alt: #ff9f43;
+  --good: #4cd97b;
+  --bad: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.header-actions button {
+  margin-left: 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.75rem 1.5rem 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-dim);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.tab-btn.active {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+button {
+  background: var(--accent);
+  color: #10111a;
+  border: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.4rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+input, select {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  font-size: 0.95rem;
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 0.25rem;
+}
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.pity-display {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.pity-label {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.pity-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.badge.guaranteed {
+  background: var(--accent-alt);
+  color: #2a1a00;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.action-row {
+  margin-bottom: 1rem;
+}
+
+.inline-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.inline-form label {
+  margin-bottom: 0.25rem;
+}
+
+.card-form {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.card-form h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.form-row {
+  margin-bottom: 0.75rem;
+}
+
+.form-row input,
+.form-row select {
+  width: 100%;
+}
+
+.stats-line {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.banner-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+
+.banner-table th,
+.banner-table td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.banner-table th {
+  color: var(--text-dim);
+  font-weight: 600;
+  background: var(--panel-alt);
+}
+
+.banner-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.result-win { color: var(--good); }
+.result-lost { color: var(--bad); }
+.result-guaranteed { color: var(--accent-alt); }
+
+.row-actions button {
+  background: transparent;
+  color: var(--text-dim);
+  padding: 0.15rem 0.4rem;
+  font-weight: 400;
+}
+
+.row-actions button:hover {
+  color: var(--text);
+}
+
+.currency-summary {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+}
+
+.currency-summary .summary-block {
+  margin-bottom: 0.75rem;
+}
+
+.currency-summary .summary-block:last-child {
+  margin-bottom: 0;
+}
+
+.summary-title {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.summary-ok { color: var(--good); }
+.summary-bad { color: var(--bad); }
+
+.pool-note {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.hint-note {
+  font-weight: 400;
+  text-transform: none;
+}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wuthering Waves Pull Tracker</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Wuthering Waves Pull Tracker</h1>
+  <div class="header-actions">
+    <button id="export-btn" type="button">Export</button>
+    <button id="import-btn" type="button">Import</button>
+    <input id="import-file" type="file" accept="application/json" hidden>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="character">Character Banner</button>
+  <button class="tab-btn" data-tab="weapon">Weapon Banner</button>
+  <button class="tab-btn" data-tab="currency">Currency</button>
+</nav>
+
+<main>
+  <!-- Character banner tab -->
+  <section id="tab-character" class="tab-panel active">
+    <div class="status-card">
+      <div class="pity-display">
+        <span class="pity-label">Pity</span>
+        <span id="character-pity-value" class="pity-value">0 / 80</span>
+      </div>
+      <span id="character-guaranteed-badge" class="badge guaranteed hidden">Guaranteed</span>
+    </div>
+
+    <div class="action-row">
+      <form id="character-add-pulls-form" class="inline-form">
+        <label for="character-add-pulls-input">Add pulls</label>
+        <input id="character-add-pulls-input" type="number" min="1" step="1" required>
+        <button type="submit">Add</button>
+      </form>
+    </div>
+
+    <form id="character-banner-form" class="card-form">
+      <h2>Log banner</h2>
+      <div class="form-row">
+        <label for="character-name-input">Character name</label>
+        <input id="character-name-input" type="text" required>
+      </div>
+      <div class="form-row">
+        <label for="character-pulls-input">Pulls <span class="hint-note">(on top of the current pity of <span id="character-pulls-pity-hint">0</span>)</span></label>
+        <input id="character-pulls-input" type="number" min="0" step="1" required>
+      </div>
+      <div class="form-row" id="character-result-row">
+        <label for="character-result-select">50/50 result</label>
+        <select id="character-result-select">
+          <option value="win">Won</option>
+          <option value="lost">Lost</option>
+        </select>
+      </div>
+      <div class="form-row hidden" id="character-guaranteed-note">
+        <span class="badge guaranteed">Guaranteed win</span>
+      </div>
+      <button type="submit">Log banner</button>
+    </form>
+
+    <div class="stats-line" id="character-stats"></div>
+
+    <table class="banner-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Pulls</th>
+          <th>Result</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="character-table-body"></tbody>
+    </table>
+  </section>
+
+  <!-- Weapon banner tab -->
+  <section id="tab-weapon" class="tab-panel">
+    <div class="status-card">
+      <div class="pity-display">
+        <span class="pity-label">Pity</span>
+        <span id="weapon-pity-value" class="pity-value">0 / 80</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <form id="weapon-add-pulls-form" class="inline-form">
+        <label for="weapon-add-pulls-input">Add pulls</label>
+        <input id="weapon-add-pulls-input" type="number" min="1" step="1" required>
+        <button type="submit">Add</button>
+      </form>
+    </div>
+
+    <form id="weapon-banner-form" class="card-form">
+      <h2>Log banner</h2>
+      <div class="form-row">
+        <label for="weapon-name-input">Weapon name</label>
+        <input id="weapon-name-input" type="text" required>
+      </div>
+      <div class="form-row">
+        <label for="weapon-pulls-input">Pulls <span class="hint-note">(on top of the current pity of <span id="weapon-pulls-pity-hint">0</span>)</span></label>
+        <input id="weapon-pulls-input" type="number" min="0" step="1" required>
+      </div>
+      <button type="submit">Log banner</button>
+    </form>
+
+    <div class="stats-line" id="weapon-stats"></div>
+
+    <table class="banner-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Pulls</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="weapon-table-body"></tbody>
+    </table>
+  </section>
+
+  <!-- Currency tab -->
+  <section id="tab-currency" class="tab-panel">
+    <form id="currency-form" class="card-form">
+      <h2>Current currency</h2>
+      <div class="form-row">
+        <label for="currency-astrite">Astrite</label>
+        <input id="currency-astrite" type="number" min="0" step="1">
+      </div>
+      <div class="form-row">
+        <label for="currency-lunite">Lunite</label>
+        <input id="currency-lunite" type="number" min="0" step="1">
+      </div>
+      <div class="form-row">
+        <label for="currency-radiant-tide">Radiant Tide</label>
+        <input id="currency-radiant-tide" type="number" min="0" step="1">
+      </div>
+      <div class="form-row">
+        <label for="currency-forging-tide">Forging Tide</label>
+        <input id="currency-forging-tide" type="number" min="0" step="1">
+      </div>
+    </form>
+
+    <div class="currency-summary" id="currency-summary"></div>
+  </section>
+</main>
+
+<script src="js/state.js"></script>
+<script src="js/character.js"></script>
+<script src="js/weapon.js"></script>
+<script src="js/currency.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
