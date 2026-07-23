@@ -3,6 +3,16 @@ window.App = window.App || {};
 (function () {
   const HARD_PITY = 80;
   const PULL_COST = 160;
+  // Hard pity (100%) is almost never actually reached in practice, so the
+  // primary "needed" figure is a 90%-confidence estimate instead; the
+  // secondary figure is the more typical 50%-confidence case.
+  const PRIMARY_CONFIDENCE = 0.9;
+  const SECONDARY_CONFIDENCE = 0.5;
+  // Safety bound only — cumulative probability reaches ~1.0 well within two
+  // hard-pity cycles (160 pulls) in every real scenario, this just prevents
+  // a runaway loop if the math ever doesn't converge as expected.
+  const CONFIDENCE_LOOP_CAP = 200;
+  const APPROX_TITLE = "Estimated using a community linear approximation of the soft-pity ramp (pity 66–80) — Kuro Games has not published the exact curve.";
 
   function syncInputs(state) {
     document.getElementById("currency-astrite").value = state.currency.astrite;
@@ -18,51 +28,140 @@ window.App = window.App || {};
     state.currency.forgingTide = Number(document.getElementById("currency-forging-tide").value) || 0;
   }
 
-  // For character banners, "guaranteed" means the *next* 5-star is the rate-up.
-  // If we're not currently guaranteed, the worst case is: lose the 50/50 at hard
-  // pity (a full HARD_PITY cycle), then need a second full HARD_PITY cycle which
-  // is guaranteed to be the rate-up. Weapon banners have no 50/50, so pass
-  // isGuaranteed as undefined to skip the extra reserve cycle entirely.
-  function pullsNeededForGuarantee(pity, isGuaranteed) {
-    const toNextFiveStar = Math.max(HARD_PITY - pity, 0);
-    if (isGuaranteed === undefined || isGuaranteed) return toNextFiveStar;
-    return toNextFiveStar + HARD_PITY;
+  function shortfallLine(missingAstrite) {
+    const missingPulls = Math.ceil(missingAstrite / PULL_COST);
+    return `❌ Missing ${missingAstrite} Astrite (${missingPulls} pulls)`;
   }
 
-  function shortfallLine(missingPulls) {
-    const missingAstrite = missingPulls * PULL_COST;
-    return `❌ Missing ${missingPulls} pulls (${missingAstrite} Astrite)`;
+  // Per-pull 5-star probability for a pull that is the `n`-th pull since the
+  // last 5-star (n = pity + 1). Kuro Games has never published the exact
+  // soft-pity ramp — only two facts are confirmed: the 0.8% base rate through
+  // pull 65, and the pull-80 hard cap (100%). This is a community-estimated
+  // LINEAR approximation between those two points, not an official rate.
+  function fiveStarProbabilityAtPull(n) {
+    if (n >= HARD_PITY) return 1;
+    if (n <= 65) return 0.008;
+    return 0.008 + (n - 65) * ((1 - 0.008) / 15);
   }
 
-  function guaranteeBlock(title, availablePulls, pity, needed, isGuaranteed) {
-    const enough = availablePulls >= needed;
-    const worstCaseNote = isGuaranteed === false
-      ? ` (incl. reserve in case you lose the next 50/50)`
-      : "";
+  // Cumulative probability of pulling >=1 five-star within `pullCount` pulls,
+  // starting from `startPity` pulls since the last one.
+  function cumulativeFiveStarProbability(startPity, pullCount) {
+    let missChance = 1;
+    for (let i = 0; i < pullCount; i++) {
+      missChance *= 1 - fiveStarProbabilityAtPull(startPity + i + 1);
+    }
+    return 1 - missChance;
+  }
+
+  // Smallest pull count for which cumulative 5-star probability reaches
+  // `confidence`. Used for the weapon banner (no 50/50) and for an
+  // already-guaranteed character banner.
+  function pullsForConfidence(startPity, confidence) {
+    for (let n = 1; n <= CONFIDENCE_LOOP_CAP; n++) {
+      if (cumulativeFiveStarProbability(startPity, n) >= confidence) return n;
+    }
+    return CONFIDENCE_LOOP_CAP;
+  }
+
+  // Character banner: layers the 50/50 on top of the plain hit probability.
+  // Each 5-star hit is 50% the rate-up (success) or 50% a loss, which resets
+  // pity to 0 and makes every subsequent 5-star guaranteed to be the rate-up.
+  // Simulated pull-by-pull as two probability-mass tracks: the original
+  // "not yet guaranteed" track, and a set of "guaranteed" cohorts spawned
+  // whenever a 50/50 is lost. A newly spawned cohort only starts counting
+  // pulls from the NEXT iteration onward (it does not get to reuse the same
+  // pull that just caused the loss).
+  function pullsForCharacterConfidence(startPity, isGuaranteed, confidence) {
+    if (isGuaranteed) return pullsForConfidence(startPity, confidence);
+
+    let successProbability = 0;
+    let notGuaranteedMass = 1;
+    let notGuaranteedPity = startPity;
+    let guaranteedCohorts = []; // [{ mass, pity }]
+
+    for (let n = 1; n <= CONFIDENCE_LOOP_CAP; n++) {
+      // Cohorts that already existed before this pull.
+      const nextCohorts = [];
+      for (const cohort of guaranteedCohorts) {
+        const hitChance = fiveStarProbabilityAtPull(cohort.pity + 1);
+        successProbability += cohort.mass * hitChance;
+        const remaining = cohort.mass * (1 - hitChance);
+        if (remaining > 0) nextCohorts.push({ mass: remaining, pity: cohort.pity + 1 });
+      }
+      guaranteedCohorts = nextCohorts;
+
+      // The not-yet-guaranteed track, for this same pull.
+      if (notGuaranteedMass > 0) {
+        const hitChance = fiveStarProbabilityAtPull(notGuaranteedPity + 1);
+        successProbability += notGuaranteedMass * hitChance * 0.5;
+        const lost = notGuaranteedMass * hitChance * 0.5;
+        if (lost > 0) guaranteedCohorts.push({ mass: lost, pity: 0 });
+        notGuaranteedMass *= 1 - hitChance;
+        notGuaranteedPity += 1;
+      }
+
+      if (successProbability >= confidence) return n;
+    }
+
+    return CONFIDENCE_LOOP_CAP;
+  }
+
+  // `dim` only controls visual hierarchy (secondary figure looks lighter);
+  // both figures rely on the same approximated soft-pity curve, so both
+  // always carry the disclaimer tooltip.
+  // `availableValue` is in Astrite-equivalent units (raw Astrite/Lunite plus
+  // any dedicated Tide currency converted at PULL_COST), so the shortfall is
+  // computed against the exact currency on hand instead of against a
+  // pull count that's already been floored down and loses partial progress
+  // toward the next pull.
+  function figureGroup(label, neededPulls, availableValue, dim) {
+    const neededValue = neededPulls * PULL_COST;
+    const enough = availableValue >= neededValue;
+    const dimClass = dim ? " summary-figure-approx" : "";
     return `
-      <div class="summary-block">
-        <div class="summary-title">${title}</div>
-        <div>Available pulls: ${availablePulls}</div>
-        <div>Needed for guaranteed (Pity ${pity}/${HARD_PITY})${worstCaseNote}: ${needed}</div>
+      <div class="summary-figure-group">
+        <div class="summary-figure-label${dimClass}" title="${APPROX_TITLE}">${label}</div>
+        <div class="summary-figure${dimClass}">${neededPulls}</div>
         <div class="${enough ? "summary-ok" : "summary-bad"}">
-          ${enough ? "✅ Enough for guaranteed" : shortfallLine(needed - availablePulls)}
+          ${enough ? "✅ Enough" : shortfallLine(neededValue - availableValue)}
         </div>
       </div>
     `;
   }
 
-  function combinedBlock(state, poolPulls, characterNeeded, weaponNeeded) {
+  function guaranteeBlock(title, availablePulls, availableValue, pity, needed, statNeeded, isGuaranteed) {
+    const worstCaseNote = isGuaranteed === false
+      ? ` (incl. 50/50)`
+      : "";
+    return `
+      <div class="summary-block">
+        <div class="summary-title">${title}</div>
+        <div>Available pulls: ${availablePulls}</div>
+        <div class="summary-row">
+          ${figureGroup(`90% chance (Pity ${pity}/${HARD_PITY})${worstCaseNote}`, needed, availableValue, false)}
+          ${figureGroup("50% chance", statNeeded, availableValue, true)}
+        </div>
+      </div>
+    `;
+  }
+
+  function combinedBlock(state, pool, poolPulls, characterNeeded, weaponNeeded, statCharacterNeeded, statWeaponNeeded) {
     const leftoverCharacter = Math.max(characterNeeded - state.currency.radiantTide, 0);
     const leftoverWeapon = Math.max(weaponNeeded - state.currency.forgingTide, 0);
     const totalPoolNeeded = leftoverCharacter + leftoverWeapon;
-    const enough = poolPulls >= totalPoolNeeded;
+
+    const statLeftoverCharacter = Math.max(statCharacterNeeded - state.currency.radiantTide, 0);
+    const statLeftoverWeapon = Math.max(statWeaponNeeded - state.currency.forgingTide, 0);
+    const statTotalPoolNeeded = statLeftoverCharacter + statLeftoverWeapon;
+
     return `
       <div class="summary-block">
         <div class="summary-title">Character + Weapon Banner (combined)</div>
         <div>Shared Astrite/Lunite pool: ${poolPulls} pulls</div>
-        <div>Needed from the shared pool for both guaranteed (after Radiant Tide / Forging Tide): ${totalPoolNeeded}</div>
-        <div class="${enough ? "summary-ok" : "summary-bad"}">
-          ${enough ? "✅ Enough for both guaranteed" : shortfallLine(totalPoolNeeded - poolPulls)}
+        <div class="summary-row">
+          ${figureGroup("90% chance for both", totalPoolNeeded, pool, false)}
+          ${figureGroup("50% chance for both", statTotalPoolNeeded, pool, true)}
         </div>
       </div>
     `;
@@ -73,16 +172,22 @@ window.App = window.App || {};
     const poolPulls = Math.floor(pool / PULL_COST);
     const availableCharacterPulls = state.currency.radiantTide + poolPulls;
     const availableWeaponPulls = state.currency.forgingTide + poolPulls;
+    const availableCharacterValue = state.currency.radiantTide * PULL_COST + pool;
+    const availableWeaponValue = state.currency.forgingTide * PULL_COST + pool;
 
-    const characterNeeded = pullsNeededForGuarantee(state.character.pity, state.character.guaranteed);
-    const weaponNeeded = pullsNeededForGuarantee(state.weapon.pity);
+    const characterNeeded = pullsForCharacterConfidence(state.character.pity, state.character.guaranteed, PRIMARY_CONFIDENCE);
+    const weaponNeeded = pullsForConfidence(state.weapon.pity, PRIMARY_CONFIDENCE);
+
+    const statCharacterNeeded = pullsForCharacterConfidence(state.character.pity, state.character.guaranteed, SECONDARY_CONFIDENCE);
+    const statWeaponNeeded = pullsForConfidence(state.weapon.pity, SECONDARY_CONFIDENCE);
 
     const el = document.getElementById("currency-summary");
     el.innerHTML = `
-      ${guaranteeBlock("Character Banner", availableCharacterPulls, state.character.pity, characterNeeded, state.character.guaranteed)}
-      ${guaranteeBlock("Weapon Banner", availableWeaponPulls, state.weapon.pity, weaponNeeded)}
-      ${combinedBlock(state, poolPulls, characterNeeded, weaponNeeded)}
+      ${guaranteeBlock("Character Banner", availableCharacterPulls, availableCharacterValue, state.character.pity, characterNeeded, statCharacterNeeded, state.character.guaranteed)}
+      ${guaranteeBlock("Weapon Banner", availableWeaponPulls, availableWeaponValue, state.weapon.pity, weaponNeeded, statWeaponNeeded)}
+      ${combinedBlock(state, pool, poolPulls, characterNeeded, weaponNeeded, statCharacterNeeded, statWeaponNeeded)}
       <div class="pool-note">Astrite + Lunite (${pool}) combine into ${poolPulls} pulls and are shared between all calculations above, not counted twice.</div>
+      <div class="pool-note">Both "90% chance" and "50% chance" figures use a community-estimated approximation of the soft-pity ramp (pity 66–80) since Kuro Games has not published the exact curve — treat them as estimates, not guarantees.</div>
     `;
   }
 

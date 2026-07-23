@@ -95,7 +95,8 @@ button:hover {
   filter: brightness(1.08);
 }
 
-input, select {
+input,
+select {
   background: var(--panel-alt);
   border: 1px solid var(--border);
   color: var(--text);
@@ -224,9 +225,17 @@ label {
   border-bottom: none;
 }
 
-.result-win { color: var(--good); }
-.result-lost { color: var(--bad); }
-.result-guaranteed { color: var(--accent-alt); }
+.result-win {
+  color: var(--good);
+}
+
+.result-lost {
+  color: var(--bad);
+}
+
+.result-guaranteed {
+  color: var(--accent-alt);
+}
 
 .row-actions button {
   background: transparent;
@@ -259,8 +268,38 @@ label {
   margin-bottom: 0.25rem;
 }
 
-.summary-ok { color: var(--good); }
-.summary-bad { color: var(--bad); }
+.summary-ok {
+  color: var(--good);
+}
+
+.summary-bad {
+  color: var(--bad);
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr);
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+
+.summary-figure-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.summary-figure-label {
+  font-size: 0.8rem;
+}
+
+.summary-figure {
+  font-weight: 600;
+}
+
+.summary-figure-approx {
+  color: var(--text-dim);
+}
 
 .pool-note {
   color: var(--text-dim);
