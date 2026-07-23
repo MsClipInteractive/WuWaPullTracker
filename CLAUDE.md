@@ -15,7 +15,7 @@ A single-page gacha-pull tracker for Wuthering Waves. Pure static HTML/CSS/JS �
 
 ## Running / testing changes
 
-There is no build, lint, or test command — verify changes by opening `index.html` in a browser and exercising the UI directly (add pulls, log a banner, check the currency tab, reload to confirm `localStorage` persistence, use Export/Import).
+There is no build, lint, or test command — verify changes by opening `index.html` in a browser and exercising the UI directly (add pulls, log a character/weapon, check the currency tab, reload to confirm `localStorage` persistence, use Export/Import).
 
 If you need to test in an environment that blocks `file://` sub-resource loads (some sandboxed/automated browsers enforce this even though real desktop browsers don't), serve the folder over plain HTTP instead of switching the app to ES modules or a bundler — e.g. any static file server pointed at the project root works.
 
@@ -28,14 +28,16 @@ If you need to test in an environment that blocks `file://` sub-resource loads (
 ```js
 {
   currency: { astrite, lunite, radiantTide, forgingTide },
-  character: { pity, guaranteed, banners: [{ id, date, name, pulls, result }] }, // result: "win" | "lost" | "guaranteed"
-  weapon:    { pity, banners: [{ id, date, name, pulls }] }
+  character: { pity, guaranteed, history: [{ id, date, name, pulls, result }] }, // result: "win" | "lost" | "guaranteed"
+  weapon:    { pity, history: [{ id, date, name, pulls }] }
 }
 ```
 
 `loadState()`/`saveState()` handle the localStorage round-trip (with defensive merging against `defaultState()` so older/partial saves don't crash newer code), `exportState()`/`importState()` handle the JSON file backup/restore. `js/app.js` holds the single in-memory `state` object and is the only place that calls `saveState()` — after every mutation it calls a shared `persistAndRender()` that saves and re-renders all three tabs (character, weapon, currency all read from the same `state`, so any mutation in one can affect what the others display).
 
-**Pity/guarantee mechanics live in `character.js` and `weapon.js`, not in the UI layer.** Each banner type keeps a running `pity` counter that increases via "Add pulls" (pulls made before the next banner's character/weapon is known) and resets to 0 when a banner is logged. The "Pulls" field on the "Log banner" form is *not* the total — it's the additional pulls made on top of the existing pity; `addBanner()` computes the stored `pulls` as `pity + additionalPulls` before resetting `pity` to 0, and the form shows the current pity value inline as a hint so the user knows what gets added. Character banners additionally track a `guaranteed` flag (WuWa's 50/50 mechanic): losing a 50/50 sets `guaranteed = true`, and the next banner log is then forced to `result: "guaranteed"` regardless of the (hidden) result select. Weapon banners have no 50/50 concept at all — don't add one without being asked.
+**Pity/guarantee mechanics live in `character.js` and `weapon.js`, not in the UI layer.** Each banner type keeps a running `pity` counter that increases via "Add pulls" (pulls made before the next character/weapon is known) and resets to 0 when a character/weapon is logged. The "Pulls" field on the "Log character"/"Log weapon" form is *not* the total — it's the additional pulls made on top of the existing pity; `addCharacter()`/`addWeapon()` compute the stored `pulls` as `pity + additionalPulls` before resetting `pity` to 0, and the form shows the current pity value inline as a hint so the user knows what gets added. The character banner additionally tracks a `guaranteed` flag (WuWa's 50/50 mechanic): losing a 50/50 sets `guaranteed = true`, and the next character log is then forced to `result: "guaranteed"` regardless of the (hidden) result select. The weapon banner has no 50/50 concept at all — don't add one without being asked.
+
+Note on terminology: "banner" refers to the whole gacha banner/pity system (as in the "Character Banner"/"Weapon Banner" tabs and the confidence-figure labels in `currency.js`), never to a single logged pull — each entry in `character.history`/`weapon.history` is "a character" or "a weapon", not "a banner".
 
 **Currency math is centralized in `currency.js`.** Constants: `HARD_PITY = 80`, `PULL_COST = 160` (Astrite/Lunite per pull). Astrite and Lunite are treated as one shared pool (`astrite + lunite`) usable for either banner type — Radiant Tide is character-only, Forging Tide is weapon-only.
 

@@ -35,7 +35,7 @@
       input.value = "";
     });
 
-    document.getElementById("character-banner-form").addEventListener("submit", (e) => {
+    document.getElementById("character-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const nameInput = document.getElementById("character-name-input");
       const pullsInput = document.getElementById("character-pulls-input");
@@ -43,7 +43,7 @@
       const name = nameInput.value.trim();
       const additionalPulls = Number(pullsInput.value);
       if (!name || additionalPulls < 0 || state.character.pity + additionalPulls <= 0) return;
-      character.addBanner(state, name, additionalPulls, resultSelect.value);
+      character.addCharacter(state, name, additionalPulls, resultSelect.value);
       persistAndRender();
       nameInput.value = "";
       pullsInput.value = "";
@@ -52,8 +52,8 @@
     document.getElementById("character-table-body").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action='delete']");
       if (!btn) return;
-      if (!confirm("Delete this banner entry?")) return;
-      character.deleteBanner(state, btn.dataset.id);
+      if (!confirm("Delete this character entry?")) return;
+      character.deleteCharacter(state, btn.dataset.id);
       persistAndRender();
     });
   }
@@ -70,14 +70,14 @@
       input.value = "";
     });
 
-    document.getElementById("weapon-banner-form").addEventListener("submit", (e) => {
+    document.getElementById("weapon-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const nameInput = document.getElementById("weapon-name-input");
       const pullsInput = document.getElementById("weapon-pulls-input");
       const name = nameInput.value.trim();
       const additionalPulls = Number(pullsInput.value);
       if (!name || additionalPulls < 0 || state.weapon.pity + additionalPulls <= 0) return;
-      weapon.addBanner(state, name, additionalPulls);
+      weapon.addWeapon(state, name, additionalPulls);
       persistAndRender();
       nameInput.value = "";
       pullsInput.value = "";
@@ -86,8 +86,8 @@
     document.getElementById("weapon-table-body").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action='delete']");
       if (!btn) return;
-      if (!confirm("Delete this banner entry?")) return;
-      weapon.deleteBanner(state, btn.dataset.id);
+      if (!confirm("Delete this weapon entry?")) return;
+      weapon.deleteWeapon(state, btn.dataset.id);
       persistAndRender();
     });
   }

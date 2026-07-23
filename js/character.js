@@ -9,10 +9,10 @@ window.App = window.App || {};
     state.character.pity += amount;
   }
 
-  function addBanner(state, name, additionalPulls, result) {
+  function addCharacter(state, name, additionalPulls, result) {
     const finalResult = state.character.guaranteed ? "guaranteed" : result;
     const totalPulls = state.character.pity + additionalPulls;
-    state.character.banners.unshift({
+    state.character.history.unshift({
       id: genId(),
       date: new Date().toISOString().slice(0, 10),
       name,
@@ -23,8 +23,8 @@ window.App = window.App || {};
     state.character.guaranteed = finalResult === "lost";
   }
 
-  function deleteBanner(state, id) {
-    state.character.banners = state.character.banners.filter((b) => b.id !== id);
+  function deleteCharacter(state, id) {
+    state.character.history = state.character.history.filter((b) => b.id !== id);
   }
 
   function resultLabel(result) {
@@ -40,28 +40,28 @@ window.App = window.App || {};
   }
 
   function renderStats(state) {
-    const banners = state.character.banners;
+    const history = state.character.history;
     const el = document.getElementById("character-stats");
-    if (banners.length === 0) {
-      el.textContent = "No banners logged yet.";
+    if (history.length === 0) {
+      el.textContent = "No characters logged yet.";
       return;
     }
-    const totalPulls = banners.reduce((sum, b) => sum + b.pulls, 0);
-    const avgPulls = (totalPulls / banners.length).toFixed(1);
+    const totalPulls = history.reduce((sum, b) => sum + b.pulls, 0);
+    const avgPulls = (totalPulls / history.length).toFixed(1);
 
     // A "lost" cycle's pulls aren't wasted — they're the cost of the standard
     // 5-star that triggered the guarantee, so they still count toward getting
     // the next (guaranteed) limited character. Only "win" and "guaranteed"
     // cycles actually land the featured character, so divide *all* pulls by
     // that count rather than only summing the win/guaranteed pulls.
-    const limitedCount = banners.filter((b) => b.result === "win" || b.result === "guaranteed").length;
+    const limitedCount = history.filter((b) => b.result === "win" || b.result === "guaranteed").length;
     const avgPullsPerLimited = limitedCount > 0 ? (totalPulls / limitedCount).toFixed(1) : null;
 
-    const decisive = banners.filter((b) => b.result === "win" || b.result === "lost");
+    const decisive = history.filter((b) => b.result === "win" || b.result === "lost");
     const wins = decisive.filter((b) => b.result === "win").length;
     const winRate = decisive.length > 0 ? Math.round((wins / decisive.length) * 100) : null;
 
-    const parts = [`${banners.length} banner${banners.length === 1 ? "" : "s"} logged`, `avg ${avgPulls} pulls`];
+    const parts = [`${history.length} character${history.length === 1 ? "" : "s"} logged`, `avg ${avgPulls} pulls`];
     if (avgPullsPerLimited !== null) parts.push(`avg ${avgPullsPerLimited} pulls per limited`);
     if (winRate !== null) parts.push(`50/50 win rate: ${winRate}%`);
     el.textContent = parts.join(" · ");
@@ -70,7 +70,7 @@ window.App = window.App || {};
   function renderTable(state) {
     const tbody = document.getElementById("character-table-body");
     tbody.innerHTML = "";
-    state.character.banners.forEach((b) => {
+    state.character.history.forEach((b) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${b.name}</td>
@@ -103,5 +103,5 @@ window.App = window.App || {};
     renderTable(state);
   }
 
-  window.App.character = { addPulls, addBanner, deleteBanner, render };
+  window.App.character = { addPulls, addCharacter, deleteCharacter, render };
 })();

@@ -7,8 +7,8 @@ window.App = window.App || {};
   function defaultState() {
     return {
       currency: { astrite: 0, lunite: 0, radiantTide: 0, forgingTide: 0 },
-      character: { pity: 0, guaranteed: false, banners: [] },
-      weapon: { pity: 0, banners: [] },
+      character: { pity: 0, guaranteed: false, history: [] },
+      weapon: { pity: 0, history: [] },
     };
   }
 
@@ -21,8 +21,8 @@ window.App = window.App || {};
       const base = defaultState();
       return {
         currency: { ...base.currency, ...(parsed.currency || {}) },
-        character: { ...base.character, ...(parsed.character || {}), banners: (parsed.character && parsed.character.banners) || [] },
-        weapon: { ...base.weapon, ...(parsed.weapon || {}), banners: (parsed.weapon && parsed.weapon.banners) || [] },
+        character: { ...base.character, ...(parsed.character || {}), history: (parsed.character && parsed.character.history) || [] },
+        weapon: { ...base.weapon, ...(parsed.weapon || {}), history: (parsed.weapon && parsed.weapon.history) || [] },
       };
     } catch (e) {
       console.error("Failed to parse stored state, resetting.", e);
@@ -55,8 +55,8 @@ window.App = window.App || {};
         const base = defaultState();
         const merged = {
           currency: { ...base.currency, ...(parsed.currency || {}) },
-          character: { ...base.character, ...(parsed.character || {}), banners: (parsed.character && parsed.character.banners) || [] },
-          weapon: { ...base.weapon, ...(parsed.weapon || {}), banners: (parsed.weapon && parsed.weapon.banners) || [] },
+          character: { ...base.character, ...(parsed.character || {}), history: (parsed.character && parsed.character.history) || [] },
+          weapon: { ...base.weapon, ...(parsed.weapon || {}), history: (parsed.weapon && parsed.weapon.history) || [] },
         };
         onDone(merged);
       } catch (e) {
