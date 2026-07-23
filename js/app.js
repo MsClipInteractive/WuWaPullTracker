@@ -13,14 +13,25 @@
   function initTabs() {
     const tabButtons = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".tab-panel");
+
+    function activateTab(tabName, updateHash) {
+      const btn = Array.from(tabButtons).find((b) => b.dataset.tab === tabName);
+      if (!btn) return;
+      tabButtons.forEach((b) => b.classList.remove("active"));
+      panels.forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      if (updateHash) location.hash = tabName;
+    }
+
     tabButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tabButtons.forEach((b) => b.classList.remove("active"));
-        panels.forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-      });
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
     });
+
+    window.addEventListener("hashchange", () => activateTab(location.hash.slice(1), false));
+
+    // Deep-link support: e.g. opening index.html#currency lands directly on that tab.
+    activateTab(location.hash.slice(1), false);
   }
 
   function initCharacter() {

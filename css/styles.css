@@ -68,7 +68,7 @@ body {
 }
 
 main {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 1.5rem;
 }
@@ -190,6 +190,21 @@ label {
 .form-row input,
 .form-row select {
   width: 100%;
+}
+
+.banners-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.banner-column {
+  min-width: 0;
+}
+
+.column-title {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
 }
 
 .stats-line {
