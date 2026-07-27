@@ -121,7 +121,7 @@ window.App = window.App || {};
     const dimClass = dim ? " summary-figure-approx" : "";
     return `
       <div class="summary-figure-group">
-        <div class="summary-figure-label${dimClass}" title="${APPROX_TITLE}">${label}</div>
+        <div class="summary-figure-label${dimClass}" title="${APPROX_TITLE}">${label}:</div>
         <div class="summary-figure${dimClass}">${neededPulls}</div>
         <div class="${enough ? "summary-ok" : "summary-bad"}">
           ${enough ? "✅ Enough" : shortfallLine(neededValue - availableValue)}

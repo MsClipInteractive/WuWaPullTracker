@@ -300,8 +300,14 @@ label {
 
 .summary-figure-group {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.summary-figure-group .summary-ok,
+.summary-figure-group .summary-bad {
+  flex-basis: 100%;
 }
 
 .summary-figure-label {
