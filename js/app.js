@@ -1,5 +1,5 @@
 (function () {
-  const { state: stateModule, character, weapon, currency } = window.App;
+  const { state: stateModule, character, weapon, currency, sequence } = window.App;
 
   let state = stateModule.loadState();
 
@@ -8,6 +8,7 @@
     character.render(state);
     weapon.render(state);
     currency.render(state);
+    sequence.render(state);
   }
 
   function initTabs() {
@@ -113,6 +114,14 @@
     });
   }
 
+  function initSequence() {
+    sequence.syncInputs(state);
+    document.getElementById("sequence-owned-select").addEventListener("change", () => {
+      sequence.readInputsInto(state);
+      persistAndRender();
+    });
+  }
+
   function initExportImport() {
     document.getElementById("export-btn").addEventListener("click", () => {
       stateModule.exportState(state);
@@ -131,6 +140,7 @@
       stateModule.importState(file, (merged) => {
         state = merged;
         currency.syncInputs(state);
+        sequence.syncInputs(state);
         persistAndRender();
       });
       importFile.value = "";
@@ -142,6 +152,7 @@
     initCharacter();
     initWeapon();
     initCurrency();
+    initSequence();
     initExportImport();
     persistAndRender();
   });

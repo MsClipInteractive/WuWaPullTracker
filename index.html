@@ -151,10 +151,28 @@
     </form>
 
     <div class="currency-summary" id="currency-summary"></div>
+
+    <div class="currency-summary sequence-section">
+      <h2>Resonance Chain (Sequence Nodes)</h2>
+      <div class="form-row sequence-owned-row">
+        <label for="sequence-owned-select">Sequence you already own</label>
+        <select id="sequence-owned-select">
+          <option value="-1">Character not owned yet</option>
+          <option value="0">S0 — owned, no Sequence Nodes</option>
+          <option value="1">S1</option>
+          <option value="2">S2</option>
+          <option value="3">S3</option>
+          <option value="4">S4</option>
+          <option value="5">S5</option>
+        </select>
+      </div>
+      <div id="sequence-summary"></div>
+    </div>
   </section>
 </main>
 
 <script src="js/state.js"></script>
+<script src="js/sequence.js"></script>
 <script src="js/character.js"></script>
 <script src="js/weapon.js"></script>
 <script src="js/currency.js"></script>

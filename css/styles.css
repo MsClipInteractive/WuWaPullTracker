@@ -291,6 +291,10 @@ label {
   color: var(--bad);
 }
 
+.summary-warn {
+  color: var(--accent-alt);
+}
+
 .summary-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 2fr);
@@ -326,6 +330,30 @@ label {
   color: var(--text-dim);
   font-size: 0.8rem;
   margin-top: 0.5rem;
+}
+
+.sequence-section {
+  margin-top: 1rem;
+}
+
+.sequence-section h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+/* The owned-Sequence dropdown holds short labels, so it does not need the
+   full-width treatment the currency inputs get from .form-row. */
+.sequence-owned-row select {
+  width: auto;
+  min-width: 18rem;
+}
+
+.sequence-table {
+  margin-top: 0.5rem;
+}
+
+.sequence-table .sequence-number {
+  text-align: right;
 }
 
 .hint-note {
