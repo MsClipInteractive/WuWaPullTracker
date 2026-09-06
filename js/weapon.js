@@ -1,6 +1,8 @@
 window.App = window.App || {};
 
 (function () {
+  const { HARD_PITY } = window.App.constants;
+
   function genId() {
     return `w-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   }
@@ -52,7 +54,7 @@ window.App = window.App || {};
   }
 
   function renderStatus(state) {
-    document.getElementById("weapon-pity-value").textContent = `${state.weapon.pity} / 80`;
+    document.getElementById("weapon-pity-value").textContent = `${state.weapon.pity} / ${HARD_PITY}`;
     document.getElementById("weapon-pulls-pity-hint").textContent = state.weapon.pity;
   }
 

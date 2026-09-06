@@ -1,18 +1,17 @@
 window.App = window.App || {};
 
 (function () {
-  const HARD_PITY = 80;
-  const PULL_COST = 160;
+  const { PULL_COST, SOFT_PITY_START, HARD_PITY } = window.App.constants;
   // Hard pity (100%) is almost never actually reached in practice, so the
   // primary "needed" figure is a 90%-confidence estimate instead; the
   // secondary figure is the more typical 50%-confidence case.
   const PRIMARY_CONFIDENCE = 0.9;
   const SECONDARY_CONFIDENCE = 0.5;
   // Safety bound only — cumulative probability reaches ~1.0 well within two
-  // hard-pity cycles (160 pulls) in every real scenario, this just prevents
+  // hard-pity cycles (~158 pulls) in every real scenario, this just prevents
   // a runaway loop if the math ever doesn't converge as expected.
   const CONFIDENCE_LOOP_CAP = 200;
-  const APPROX_TITLE = "Estimated using a community linear approximation of the soft-pity ramp (pity 66–80) — Kuro Games has not published the exact curve.";
+  const APPROX_TITLE = `Estimated from a community large-sample analysis of player convenes (soft-pity ramp pity ${SOFT_PITY_START}–${HARD_PITY}) — Kuro Games has not published the exact curve.`;
 
   function syncInputs(state) {
     document.getElementById("currency-astrite").value = state.currency.astrite;
@@ -34,14 +33,23 @@ window.App = window.App || {};
   }
 
   // Per-pull 5-star probability for a pull that is the `n`-th pull since the
-  // last 5-star (n = pity + 1). Kuro Games has never published the exact
-  // soft-pity ramp — only two facts are confirmed: the 0.8% base rate through
-  // pull 65, and the pull-80 hard cap (100%). This is a community-estimated
-  // LINEAR approximation between those two points, not an official rate.
+  // last 5-star (n = pity + 1). Kuro Games has only ever confirmed two points:
+  // the 0.8% base rate through pull 65 and an in-game hard guarantee by pull
+  // 80. The soft-pity ramp below is a community estimate from a large-sample
+  // analysis of player convenes (wutheringtools.com): a stepped increase of
+  // +4%/pull across pulls 66–70, +8%/pull across 71–75, and +10%/pull across
+  // 76–78, reaching 100% at pull 79. Treat it as an approximation, not an
+  // official rate.
   function fiveStarProbabilityAtPull(n) {
     if (n >= HARD_PITY) return 1;
-    if (n <= 65) return 0.008;
-    return 0.008 + (n - 65) * ((1 - 0.008) / 15);
+    if (n < SOFT_PITY_START) return 0.008;
+    let p = 0.008;
+    for (let pull = SOFT_PITY_START; pull <= n; pull++) {
+      if (pull <= 70) p += 0.04;
+      else if (pull <= 75) p += 0.08;
+      else p += 0.1;
+    }
+    return Math.min(p, 1);
   }
 
   // Cumulative probability of pulling >=1 five-star within `pullCount` pulls,
@@ -187,7 +195,7 @@ window.App = window.App || {};
       ${guaranteeBlock("Weapon Banner", availableWeaponPulls, availableWeaponValue, state.weapon.pity, weaponNeeded, statWeaponNeeded)}
       ${combinedBlock(state, pool, poolPulls, characterNeeded, weaponNeeded, statCharacterNeeded, statWeaponNeeded)}
       <div class="pool-note">Astrite + Lunite (${pool}) combine into ${poolPulls} pulls and are shared between all calculations above, not counted twice.</div>
-      <div class="pool-note">Both "90% chance" and "50% chance" figures use a community-estimated approximation of the soft-pity ramp (pity 66–80) since Kuro Games has not published the exact curve — treat them as estimates, not guarantees.</div>
+      <div class="pool-note">Both "90% chance" and "50% chance" figures use a community-estimated approximation of the soft-pity ramp (pity ${SOFT_PITY_START}–${HARD_PITY}) since Kuro Games has not published the exact curve — treat them as estimates, not guarantees.</div>
     `;
   }
 

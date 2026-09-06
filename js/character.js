@@ -1,6 +1,8 @@
 window.App = window.App || {};
 
 (function () {
+  const { HARD_PITY } = window.App.constants;
+
   function genId() {
     return `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   }
@@ -85,7 +87,7 @@ window.App = window.App || {};
   }
 
   function renderStatus(state) {
-    document.getElementById("character-pity-value").textContent = `${state.character.pity} / 80`;
+    document.getElementById("character-pity-value").textContent = `${state.character.pity} / ${HARD_PITY}`;
     const badge = document.getElementById("character-guaranteed-badge");
     badge.classList.toggle("hidden", !state.character.guaranteed);
 

@@ -1,6 +1,21 @@
 // Shared namespace for all modules in this app.
 window.App = window.App || {};
 
+// Gacha math constants, shared by every module. Single source of truth so the
+// pity numbers only ever need changing here.
+//   PULL_COST       - Astrite / Lunite spent per convene.
+//   SOFT_PITY_START - first pull (counting from the last 5-star) whose 5-star
+//                     rate is raised above the 0.8% base.
+//   HARD_PITY       - pull at which the community soft-pity curve reaches 100%.
+//                     Kuro Games only guarantees a 5-star "within 80 convenes"
+//                     in-game; the large-sample community data resolves to 100%
+//                     one pull earlier, at 79, which is what this app uses.
+window.App.constants = Object.freeze({
+  PULL_COST: 160,
+  SOFT_PITY_START: 66,
+  HARD_PITY: 79,
+});
+
 (function () {
   const STORAGE_KEY = "wuwaPullTracker";
 
