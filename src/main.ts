@@ -12,7 +12,7 @@ import * as copies from "./ui/copies";
 import * as currency from "./ui/currency";
 import { byId } from "./ui/dom";
 
-const game: GameDefinition = GAMES[0]!;
+const game: GameDefinition = stateModule.loadActiveGame(GAMES);
 let state = stateModule.loadState(game);
 
 function persistAndRender(): void {
@@ -73,6 +73,9 @@ function initBanner(banner: BannerDefinition): void {
     persistAndRender();
     nameInput.value = "";
     pullsInput.value = "";
+    // Back to the first (featured) result, so an off-banner choice isn't
+    // carried over to the next entry by accident.
+    if (resultSelect) resultSelect.selectedIndex = 0;
   });
 
   // Delete buttons inside the history table, via event delegation.
@@ -105,26 +108,64 @@ function initCopies(): void {
 }
 
 function initExportImport(): void {
+  byId("export-btn").title = `${game.name} only`;
   byId("export-btn").addEventListener("click", () => {
     stateModule.exportState(game, state);
   });
 
+  // Every game in one file: the active one from memory, the others from storage.
+  byId("export-all-btn").addEventListener("click", () => {
+    stateModule.exportBundle(GAMES.map((g) => ({ game: g, state: g === game ? state : stateModule.loadState(g) })));
+  });
+
+  // Accepts a single game's export (any game, including the legacy WuWa
+  // format) or an all-games bundle, and overwrites exactly the games in it.
   const importFile = byId<HTMLInputElement>("import-file");
   byId("import-btn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", () => {
+  importFile.addEventListener("change", async () => {
     const file = importFile.files?.[0];
+    importFile.value = "";
     if (!file) return;
-    if (!confirm(`Import will overwrite all current ${game.name} data. Continue?`)) {
-      importFile.value = "";
+
+    let imported: stateModule.ImportedGame[];
+    try {
+      imported = stateModule.parseImport(await stateModule.readFileText(file), GAMES);
+    } catch (e) {
+      alert(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
       return;
     }
-    stateModule.importState(game, file, (imported) => {
-      state = imported;
+
+    const names = imported.map((i) => i.game.name).join(" and ");
+    if (!confirm(`Import will overwrite all current ${names} data. Continue?`)) return;
+
+    for (const { game: target, state: targetState } of imported) {
+      if (target === game) {
+        state = targetState;
+      } else {
+        stateModule.saveState(target, targetState);
+      }
+    }
+    if (imported.some((i) => i.game === game)) {
       currency.syncInputs(game, state);
       copies.syncInputs(game, state);
       persistAndRender();
-    });
-    importFile.value = "";
+    } else {
+      alert(`Imported ${names} data. Switch to ${names} in the header to see it.`);
+    }
+  });
+}
+
+// Switching games reloads the page: every game builds its own markup and
+// state, so starting fresh is simpler than tearing the old one down.
+function initGameSelect(): void {
+  const select = byId<HTMLSelectElement>("game-select");
+  select.innerHTML = GAMES.map((g) => `<option value="${g.id}">${g.name}</option>`).join("");
+  select.value = game.id;
+  select.addEventListener("change", () => {
+    const next = GAMES.find((g) => g.id === select.value);
+    if (!next) return;
+    stateModule.saveActiveGame(next);
+    location.reload();
   });
 }
 
@@ -138,6 +179,7 @@ function mountGame(): void {
 }
 
 mountGame();
+initGameSelect();
 initTabs();
 game.banners.forEach(initBanner);
 initCurrency();

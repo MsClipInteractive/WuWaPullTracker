@@ -1,3 +1,5 @@
 wuwa-pull-tracker-*.json
 node_modules/
 dist/
+silver-palace-pull-tracker-*.json
+gacha-pull-tracker-all-*.json

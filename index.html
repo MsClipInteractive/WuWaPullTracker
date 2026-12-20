@@ -12,7 +12,10 @@
 <header class="app-header">
   <h1 id="app-title">Gacha Pull Tracker</h1>
   <div class="header-actions">
+    <label class="game-select-label" for="game-select">Game</label>
+    <select id="game-select"></select>
     <button id="export-btn" type="button">Export</button>
+    <button id="export-all-btn" type="button" title="All games in one file">Export all</button>
     <button id="import-btn" type="button">Import</button>
     <input id="import-file" type="file" accept="application/json" hidden>
   </div>
@@ -26,11 +29,16 @@
 <main>
   <section id="tab-banners" class="tab-panel active">
     <div class="banners-columns" id="banner-columns"></div>
+    <div class="standard-banners" id="standard-banners">
+      <h2 class="group-title">Standard Banners</h2>
+      <div class="banners-columns" id="standard-banner-columns"></div>
+    </div>
   </section>
 
   <section id="tab-currency" class="tab-panel">
     <form id="currency-form" class="card-form"></form>
     <div class="currency-summary" id="currency-summary"></div>
+    <div class="currency-summary standard-summary" id="standard-summary"></div>
     <div class="currency-summary sequence-section" id="copies-section"></div>
   </section>
 </main>
