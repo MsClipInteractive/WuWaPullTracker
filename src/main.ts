@@ -1,23 +1,25 @@
-// Entry point: owns the single in-memory state and is the only place that
-// saves it. Every mutation goes through persistAndRender(), which saves and
-// re-renders all tabs, because they all read from the same state.
+// Entry point: builds the page for the active game, owns its single in-memory
+// state and is the only place that saves it. Every mutation goes through
+// persistAndRender(), which saves and re-renders all tabs, because they all
+// read from the same state.
 import "../css/styles.css";
-import * as character from "./character";
-import * as currency from "./currency";
-import { byId } from "./dom";
-import * as sequence from "./sequence";
-import * as stateModule from "./state";
-import type { CharacterResult } from "./state";
-import * as weapon from "./weapon";
+import { addPulls, deleteEntry, logItem } from "./core/banner";
+import * as stateModule from "./core/state";
+import type { BannerDefinition, GameDefinition, PullResult } from "./core/types";
+import { GAMES } from "./games";
+import * as banners from "./ui/banners";
+import * as copies from "./ui/copies";
+import * as currency from "./ui/currency";
+import { byId } from "./ui/dom";
 
-let state = stateModule.loadState();
+const game: GameDefinition = GAMES[0]!;
+let state = stateModule.loadState(game);
 
 function persistAndRender(): void {
-  stateModule.saveState(state);
-  character.render(state);
-  weapon.render(state);
-  currency.render(state);
-  sequence.render(state);
+  stateModule.saveState(game, state);
+  banners.render(game, state);
+  currency.render(game, state);
+  copies.render(game, state);
 }
 
 function initTabs(): void {
@@ -44,91 +46,67 @@ function initTabs(): void {
   activateTab(location.hash.slice(1), false);
 }
 
-// "Add pulls" form shared by both banners.
-function initAddPullsForm(formId: string, inputId: string, addPulls: (amount: number) => void): void {
-  byId(formId).addEventListener("submit", (e) => {
+function initBanner(banner: BannerDefinition): void {
+  const id = banner.id;
+  const bannerState = () => state.banners[id]!;
+
+  byId(`${id}-add-pulls-form`).addEventListener("submit", (e) => {
     e.preventDefault();
-    const input = byId<HTMLInputElement>(inputId);
+    const input = byId<HTMLInputElement>(`${id}-add-pulls-input`);
     const amount = Number(input.value);
     if (amount > 0) {
-      addPulls(amount);
+      addPulls(bannerState(), amount);
       persistAndRender();
     }
     input.value = "";
   });
-}
 
-// Delete buttons inside a history table, via event delegation.
-function initDeleteButtons(tbodyId: string, question: string, remove: (id: string) => void): void {
-  byId(tbodyId).addEventListener("click", (e) => {
+  byId(`${id}-form`).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameInput = byId<HTMLInputElement>(`${id}-name-input`);
+    const pullsInput = byId<HTMLInputElement>(`${id}-pulls-input`);
+    const resultSelect = document.getElementById(`${id}-result-select`) as HTMLSelectElement | null;
+    const name = nameInput.value.trim();
+    const additionalPulls = Number(pullsInput.value);
+    if (!name || additionalPulls < 0 || bannerState().pity + additionalPulls <= 0) return;
+    logItem(banner, bannerState(), name, additionalPulls, resultSelect?.value as PullResult | undefined);
+    persistAndRender();
+    nameInput.value = "";
+    pullsInput.value = "";
+  });
+
+  // Delete buttons inside the history table, via event delegation.
+  byId(`${id}-table-body`).addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>("button[data-action='delete']");
     if (!btn) return;
-    if (!confirm(question)) return;
-    remove(btn.dataset.id ?? "");
+    if (!confirm(`Delete this ${banner.itemNoun} entry?`)) return;
+    deleteEntry(bannerState(), btn.dataset.id ?? "");
     persistAndRender();
   });
-}
-
-function initCharacter(): void {
-  initAddPullsForm("character-add-pulls-form", "character-add-pulls-input", (amount) => character.addPulls(state, amount));
-
-  byId("character-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nameInput = byId<HTMLInputElement>("character-name-input");
-    const pullsInput = byId<HTMLInputElement>("character-pulls-input");
-    const resultSelect = byId<HTMLSelectElement>("character-result-select");
-    const name = nameInput.value.trim();
-    const additionalPulls = Number(pullsInput.value);
-    if (!name || additionalPulls < 0 || state.character.pity + additionalPulls <= 0) return;
-    character.addCharacter(state, name, additionalPulls, resultSelect.value as CharacterResult);
-    persistAndRender();
-    nameInput.value = "";
-    pullsInput.value = "";
-  });
-
-  initDeleteButtons("character-table-body", "Delete this character entry?", (id) => character.deleteCharacter(state, id));
-}
-
-function initWeapon(): void {
-  initAddPullsForm("weapon-add-pulls-form", "weapon-add-pulls-input", (amount) => weapon.addPulls(state, amount));
-
-  byId("weapon-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nameInput = byId<HTMLInputElement>("weapon-name-input");
-    const pullsInput = byId<HTMLInputElement>("weapon-pulls-input");
-    const name = nameInput.value.trim();
-    const additionalPulls = Number(pullsInput.value);
-    if (!name || additionalPulls < 0 || state.weapon.pity + additionalPulls <= 0) return;
-    weapon.addWeapon(state, name, additionalPulls);
-    persistAndRender();
-    nameInput.value = "";
-    pullsInput.value = "";
-  });
-
-  initDeleteButtons("weapon-table-body", "Delete this weapon entry?", (id) => weapon.deleteWeapon(state, id));
 }
 
 function initCurrency(): void {
-  currency.syncInputs(state);
-  currency.INPUT_IDS.forEach((id) => {
-    byId(id).addEventListener("input", () => {
-      currency.readInputsInto(state);
+  currency.syncInputs(game, state);
+  game.currencies.forEach((c) => {
+    byId(currency.inputId(c.key)).addEventListener("input", () => {
+      currency.readInputsInto(game, state);
       persistAndRender();
     });
   });
 }
 
-function initSequence(): void {
-  sequence.syncInputs(state);
-  byId("sequence-owned-select").addEventListener("change", () => {
-    sequence.readInputsInto(state);
+function initCopies(): void {
+  if (!game.copies) return;
+  copies.syncInputs(game, state);
+  byId("copies-owned-select").addEventListener("change", () => {
+    copies.readInputsInto(game, state);
     persistAndRender();
   });
 }
 
 function initExportImport(): void {
   byId("export-btn").addEventListener("click", () => {
-    stateModule.exportState(state);
+    stateModule.exportState(game, state);
   });
 
   const importFile = byId<HTMLInputElement>("import-file");
@@ -136,24 +114,33 @@ function initExportImport(): void {
   importFile.addEventListener("change", () => {
     const file = importFile.files?.[0];
     if (!file) return;
-    if (!confirm("Import will overwrite all current data. Continue?")) {
+    if (!confirm(`Import will overwrite all current ${game.name} data. Continue?`)) {
       importFile.value = "";
       return;
     }
-    stateModule.importState(file, (imported) => {
+    stateModule.importState(game, file, (imported) => {
       state = imported;
-      currency.syncInputs(state);
-      sequence.syncInputs(state);
+      currency.syncInputs(game, state);
+      copies.syncInputs(game, state);
       persistAndRender();
     });
     importFile.value = "";
   });
 }
 
+function mountGame(): void {
+  const title = `${game.name} Pull Tracker`;
+  document.title = title;
+  byId("app-title").textContent = title;
+  banners.mount(game);
+  currency.mount(game);
+  copies.mount(game);
+}
+
+mountGame();
 initTabs();
-initCharacter();
-initWeapon();
+game.banners.forEach(initBanner);
 initCurrency();
-initSequence();
+initCopies();
 initExportImport();
 persistAndRender();
