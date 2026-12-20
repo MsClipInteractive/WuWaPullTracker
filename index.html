@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wuthering Waves Pull Tracker</title>
+<title>Gacha Pull Tracker</title>
 </head>
 <body>
 
+<!-- The game-specific parts (banner columns, currency inputs, copies table)
+     are generated from the active game's definition by src/main.ts. -->
 <header class="app-header">
-  <h1>Wuthering Waves Pull Tracker</h1>
+  <h1 id="app-title">Gacha Pull Tracker</h1>
   <div class="header-actions">
     <button id="export-btn" type="button">Export</button>
     <button id="import-btn" type="button">Import</button>
@@ -22,151 +24,14 @@
 </nav>
 
 <main>
-  <!-- Banners tab -->
   <section id="tab-banners" class="tab-panel active">
-    <div class="banners-columns">
-      <div class="banner-column">
-        <h2 class="column-title">Character Banner</h2>
-        <div class="status-card">
-          <div class="pity-display">
-            <span class="pity-label">Pity</span>
-            <span id="character-pity-value" class="pity-value">0 / …</span>
-          </div>
-          <span id="character-guaranteed-badge" class="badge guaranteed hidden">Guaranteed</span>
-        </div>
-
-        <div class="action-row">
-          <form id="character-add-pulls-form" class="inline-form">
-            <label for="character-add-pulls-input">Add pulls</label>
-            <input id="character-add-pulls-input" type="number" min="1" step="1" required>
-            <button type="submit">Add</button>
-          </form>
-        </div>
-
-        <form id="character-form" class="card-form">
-          <h2>Log character</h2>
-          <div class="form-row">
-            <label for="character-name-input">Character name</label>
-            <input id="character-name-input" type="text" required>
-          </div>
-          <div class="form-row">
-            <label for="character-pulls-input">Pulls <span class="hint-note">(on top of the current pity of <span id="character-pulls-pity-hint">0</span>)</span></label>
-            <input id="character-pulls-input" type="number" min="0" step="1" required>
-          </div>
-          <div class="form-row" id="character-result-row">
-            <label for="character-result-select">50/50 result</label>
-            <select id="character-result-select">
-              <option value="win">Won</option>
-              <option value="lost">Lost</option>
-            </select>
-          </div>
-          <div class="form-row hidden" id="character-guaranteed-note">
-            <span class="badge guaranteed">Guaranteed win</span>
-          </div>
-          <button type="submit">Log character</button>
-        </form>
-
-        <div class="stats-line" id="character-stats"></div>
-
-        <table class="history-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Pulls</th>
-              <th>Result</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="character-table-body"></tbody>
-        </table>
-      </div>
-
-      <div class="banner-column">
-        <h2 class="column-title">Weapon Banner</h2>
-        <div class="status-card">
-          <div class="pity-display">
-            <span class="pity-label">Pity</span>
-            <span id="weapon-pity-value" class="pity-value">0 / …</span>
-          </div>
-        </div>
-
-        <div class="action-row">
-          <form id="weapon-add-pulls-form" class="inline-form">
-            <label for="weapon-add-pulls-input">Add pulls</label>
-            <input id="weapon-add-pulls-input" type="number" min="1" step="1" required>
-            <button type="submit">Add</button>
-          </form>
-        </div>
-
-        <form id="weapon-form" class="card-form">
-          <h2>Log weapon</h2>
-          <div class="form-row">
-            <label for="weapon-name-input">Weapon name</label>
-            <input id="weapon-name-input" type="text" required>
-          </div>
-          <div class="form-row">
-            <label for="weapon-pulls-input">Pulls <span class="hint-note">(on top of the current pity of <span id="weapon-pulls-pity-hint">0</span>)</span></label>
-            <input id="weapon-pulls-input" type="number" min="0" step="1" required>
-          </div>
-          <button type="submit">Log weapon</button>
-        </form>
-
-        <div class="stats-line" id="weapon-stats"></div>
-
-        <table class="history-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Pulls</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="weapon-table-body"></tbody>
-        </table>
-      </div>
-    </div>
+    <div class="banners-columns" id="banner-columns"></div>
   </section>
 
-  <!-- Currency tab -->
   <section id="tab-currency" class="tab-panel">
-    <form id="currency-form" class="card-form">
-      <h2>Current currency</h2>
-      <div class="form-row">
-        <label for="currency-astrite">Astrite</label>
-        <input id="currency-astrite" type="number" min="0" step="1">
-      </div>
-      <div class="form-row">
-        <label for="currency-lunite">Lunite</label>
-        <input id="currency-lunite" type="number" min="0" step="1">
-      </div>
-      <div class="form-row">
-        <label for="currency-radiant-tide">Radiant Tide</label>
-        <input id="currency-radiant-tide" type="number" min="0" step="1">
-      </div>
-      <div class="form-row">
-        <label for="currency-forging-tide">Forging Tide</label>
-        <input id="currency-forging-tide" type="number" min="0" step="1">
-      </div>
-    </form>
-
+    <form id="currency-form" class="card-form"></form>
     <div class="currency-summary" id="currency-summary"></div>
-
-    <div class="currency-summary sequence-section">
-      <h2>Resonance Chain (Sequence Nodes)</h2>
-      <div class="form-row sequence-owned-row">
-        <label for="sequence-owned-select">Sequence you already own</label>
-        <select id="sequence-owned-select">
-          <option value="-1">Character not owned yet</option>
-          <option value="0">S0 — owned, no Sequence Nodes</option>
-          <option value="1">S1</option>
-          <option value="2">S2</option>
-          <option value="3">S3</option>
-          <option value="4">S4</option>
-          <option value="5">S5</option>
-        </select>
-      </div>
-      <div id="sequence-summary"></div>
-    </div>
+    <div class="currency-summary sequence-section" id="copies-section"></div>
   </section>
 </main>
 
