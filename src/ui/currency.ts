@@ -83,8 +83,7 @@ function bannerBlock(game: GameDefinition, banner: BannerDefinition, state: Game
   const bannerState = state.banners[banner.id]!;
   const tickets = ticketCount(banner, state);
   const availableValue = tickets * game.pullCost + pool;
-  const worstCaseNote = mechanicOf(banner).hasFiftyFifty && !bannerState.guaranteed ? ` (incl. 50/50)` : "";
-  const label = `90% chance (Pity ${bannerState.pity}/${banner.curve.hardPity})${worstCaseNote}`;
+  const label = `90% chance (Pity ${bannerState.pity}/${banner.curve.hardPity})${mechanicOf(banner).figureNote(bannerState)}`;
   return `
       <div class="summary-block">
         <div class="summary-title">${banner.shortName} Banner</div>
@@ -97,16 +96,29 @@ function bannerBlock(game: GameDefinition, banner: BannerDefinition, state: Game
     `;
 }
 
-// Pool pulls needed to cover every banner at once: each banner first spends
-// its own tickets, only the rest comes out of the shared pool.
-function combinedBlock(game: GameDefinition, state: GameState, poolPulls: number, pool: number): string {
-  const poolNeeded = (confidence: number) =>
-    game.banners.reduce((sum, b) => sum + Math.max(pullsNeeded(b, state, confidence) - ticketCount(b, state), 0), 0);
-  const all = game.banners.length === 2 ? "both" : "all";
+// Pool pulls needed to cover every given banner at once: each ticket currency
+// is spent first (once, even if banners share it), only the rest comes out of
+// the shared pool.
+export function poolPullsNeeded(banners: BannerDefinition[], state: GameState, confidence: number): number {
+  const neededPerTicket = new Map<string | undefined, number>();
+  for (const b of banners) {
+    neededPerTicket.set(b.ticketKey, (neededPerTicket.get(b.ticketKey) ?? 0) + pullsNeeded(b, state, confidence));
+  }
+  let total = 0;
+  for (const [ticketKey, needed] of neededPerTicket) {
+    const tickets = ticketKey ? (state.currency[ticketKey] ?? 0) : 0;
+    total += Math.max(needed - tickets, 0);
+  }
+  return total;
+}
+
+function combinedBlock(game: GameDefinition, banners: BannerDefinition[], state: GameState, poolPulls: number, pool: number): string {
+  const poolNeeded = (confidence: number) => poolPullsNeeded(banners, state, confidence);
+  const all = banners.length === 2 ? "both" : "all";
 
   return `
       <div class="summary-block">
-        <div class="summary-title">${game.banners.map((b) => b.shortName).join(" + ")} Banner (combined)</div>
+        <div class="summary-title">${banners.map((b) => b.shortName).join(" + ")} Banner (combined)</div>
         <div>Shared ${poolLabels(game).join("/")} pool: ${poolPulls} pulls</div>
         <div class="summary-row">
           ${figureGroup(game, `90% chance for ${all}`, poolNeeded(PRIMARY_CONFIDENCE), pool, false)}
@@ -116,18 +128,41 @@ function combinedBlock(game: GameDefinition, state: GameState, poolPulls: number
     `;
 }
 
+// Summary of the limited banners (plus their combined block).
 export function renderSummary(game: GameDefinition, state: GameState): string {
   const pool = poolValue(game, state);
   const poolPulls = Math.floor(pool / game.pullCost);
+  const limited = game.banners.filter((b) => b.group === "limited");
 
   return `
-      ${game.banners.map((b) => bannerBlock(game, b, state, poolPulls, pool)).join("")}
-      ${game.banners.length > 1 ? combinedBlock(game, state, poolPulls, pool) : ""}
+      ${limited.map((b) => bannerBlock(game, b, state, poolPulls, pool)).join("")}
+      ${limited.length > 1 ? combinedBlock(game, limited, state, poolPulls, pool) : ""}
       <div class="pool-note">${poolLabels(game).join(" + ")} (${pool}) combine into ${poolPulls} pulls and are shared between all calculations above, not counted twice.</div>
       <div class="pool-note">${game.texts.estimateNote}</div>
     `;
 }
 
+// Summary of the standard banners, each on its own: they are usually pulled
+// with leftover tickets rather than planned together with the limited ones.
+export function renderStandardSummary(game: GameDefinition, state: GameState): string {
+  const pool = poolValue(game, state);
+  const poolPulls = Math.floor(pool / game.pullCost);
+  const standard = game.banners.filter((b) => b.group === "standard");
+  const tickets = [...new Set(standard.map((b) => b.ticketKey).filter((k): k is string => !!k))];
+  const shared = tickets.filter((k) => standard.filter((b) => b.ticketKey === k).length > 1);
+  const sharedLabels = shared.map((k) => game.currencies.find((c) => c.key === k)?.label ?? k);
+
+  return `
+      <h2>Standard Banners</h2>
+      ${standard.map((b) => bannerBlock(game, b, state, poolPulls, pool)).join("")}
+      ${sharedLabels.length > 0 ? `<div class="pool-note">${sharedLabels.join(", ")} ${sharedLabels.length === 1 ? "is" : "are"} shared between the standard banners; each block above counts all of it.</div>` : ""}
+    `;
+}
+
 export function render(game: GameDefinition, state: GameState): void {
   byId("currency-summary").innerHTML = renderSummary(game, state);
+  const hasStandard = game.banners.some((b) => b.group === "standard");
+  const standardEl = byId("standard-summary");
+  standardEl.classList.toggle("hidden", !hasStandard);
+  standardEl.innerHTML = hasStandard ? renderStandardSummary(game, state) : "";
 }

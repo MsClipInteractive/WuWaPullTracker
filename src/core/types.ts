@@ -4,10 +4,15 @@
 import type { PityCurve } from "./distribution";
 
 // How a banner decides whether the tracked (featured) item arrives:
-//   "plain"                 - every hit is the tracked item (WuWa weapon banner).
+//   "plain"                 - every 5-star hit counts and resets pity (WuWa
+//                             weapon banner, every standard banner).
 //   "fifty-fifty-guarantee" - every hit is a 50/50; losing resets pity and
 //                             guarantees the next hit (WuWa character banner).
-export type MechanicId = "plain" | "fifty-fifty-guarantee";
+//   "featured-counter"      - the counter only resets on the featured item;
+//                             off-banner 5-stars are logged but don't reset it.
+//                             The curve is the featured item's own chance per
+//                             pull (Silver Palace limited banners).
+export type MechanicId = "plain" | "fifty-fifty-guarantee" | "featured-counter";
 
 export interface BannerDefinition {
   // Also the prefix of the banner's element ids and its key in GameState.banners.
@@ -18,8 +23,15 @@ export interface BannerDefinition {
   itemNoun: string;
   mechanic: MechanicId;
   curve: PityCurve;
-  // GameState.currency key of the currency only this banner can use, if any.
+  // "limited" banners are listed first and summed up in the combined Currency
+  // block; "standard" ones get their own section below.
+  group: "limited" | "standard";
+  // GameState.currency key of the ticket currency this banner uses, if any.
+  // Several banners may share one ticket currency.
   ticketKey?: string;
+  // Reward for a total number of pulls on this banner (Silver Palace: a 5-star
+  // of your choice after 200 Standard Repertoire pulls).
+  milestone?: { pulls: number; reward: string };
 }
 
 export interface CurrencyDefinition {
@@ -87,7 +99,12 @@ export interface PullEntry {
 }
 
 export interface BannerState {
+  // Pulls counted toward the next guaranteed item; what resets it depends on
+  // the mechanic.
   pity: number;
+  // Pulls since the last logged entry of any kind; becomes that entry's
+  // `pulls`. Equals `pity` unless the mechanic keeps pity across entries.
+  pullsSinceLastLog: number;
   // Next hit is guaranteed to be the featured item (fifty-fifty-guarantee only).
   guaranteed: boolean;
   history: PullEntry[];

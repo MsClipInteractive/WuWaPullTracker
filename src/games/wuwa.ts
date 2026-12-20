@@ -33,7 +33,8 @@ export function fiveStarProbabilityAtPull(n: number): number {
   return Math.min(p, 1);
 }
 
-// Character and weapon banner share the same curve.
+// Every WuWa banner uses this curve. The community data behind it comes from
+// the limited banners; the standard banners are assumed to work the same way.
 export const fiveStarCurve: PityCurve = { hardPity: HARD_PITY, probabilityAt: fiveStarProbabilityAtPull };
 
 // Converts a save/export from before the versioned format:
@@ -46,8 +47,8 @@ function migrateLegacy(raw: Record<string, unknown>): GameState {
     game: "wuwa",
     currency: asObject(raw.currency) as Record<string, number>,
     banners: {
-      character: { pity: character.pity, guaranteed: character.guaranteed, history: character.history },
-      weapon: { pity: weapon.pity, guaranteed: false, history: weapon.history },
+      character: { pity: character.pity, pullsSinceLastLog: character.pity, guaranteed: character.guaranteed, history: character.history },
+      weapon: { pity: weapon.pity, pullsSinceLastLog: weapon.pity, guaranteed: false, history: weapon.history },
     } as unknown as GameState["banners"],
     copiesLevel: typeof character.sequenceLevel === "number" ? character.sequenceLevel : -1,
   };
@@ -66,10 +67,13 @@ export const wuwa: GameDefinition = {
     { key: "lunite", label: "Lunite", role: "pool" },
     { key: "radiantTide", label: "Radiant Tide", role: "ticket" },
     { key: "forgingTide", label: "Forging Tide", role: "ticket" },
+    { key: "lustrousTide", label: "Lustrous Tide", role: "ticket" },
   ],
   banners: [
-    { id: "character", shortName: "Character", itemNoun: "character", mechanic: "fifty-fifty-guarantee", curve: fiveStarCurve, ticketKey: "radiantTide" },
-    { id: "weapon", shortName: "Weapon", itemNoun: "weapon", mechanic: "plain", curve: fiveStarCurve, ticketKey: "forgingTide" },
+    { id: "character", shortName: "Character", itemNoun: "character", group: "limited", mechanic: "fifty-fifty-guarantee", curve: fiveStarCurve, ticketKey: "radiantTide" },
+    { id: "weapon", shortName: "Weapon", itemNoun: "weapon", group: "limited", mechanic: "plain", curve: fiveStarCurve, ticketKey: "forgingTide" },
+    { id: "standardCharacter", shortName: "Standard Character", itemNoun: "character", group: "standard", mechanic: "plain", curve: fiveStarCurve, ticketKey: "lustrousTide" },
+    { id: "standardWeapon", shortName: "Standard Weapon", itemNoun: "weapon", group: "standard", mechanic: "plain", curve: fiveStarCurve, ticketKey: "lustrousTide" },
   ],
   copies: {
     bannerId: "character",

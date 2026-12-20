@@ -1,8 +1,8 @@
 // Banners tab: one column per banner of the game, generated from its
 // definition. Element ids are prefixed with the banner id.
-import { statsText } from "../core/banner";
+import { statsText, totalPulls } from "../core/banner";
 import { mechanicOf } from "../core/mechanics";
-import type { BannerDefinition, GameDefinition, GameState, PullResult } from "../core/types";
+import type { BannerDefinition, GameDefinition, GameState } from "../core/types";
 import { byId, escapeHtml } from "./dom";
 
 function capitalize(text: string): string {
@@ -12,7 +12,8 @@ function capitalize(text: string): string {
 function columnMarkup(banner: BannerDefinition): string {
   const id = banner.id;
   const noun = banner.itemNoun;
-  const fiftyFifty = mechanicOf(banner).hasFiftyFifty;
+  const mechanic = mechanicOf(banner);
+  const options = mechanic.resultOptions;
   return `
       <div class="banner-column">
         <h2 class="column-title">${banner.shortName} Banner</h2>
@@ -21,8 +22,9 @@ function columnMarkup(banner: BannerDefinition): string {
             <span class="pity-label">Pity</span>
             <span id="${id}-pity-value" class="pity-value">0 / …</span>
           </div>
-          ${fiftyFifty ? `<span id="${id}-guaranteed-badge" class="badge guaranteed hidden">Guaranteed</span>` : ""}
+          ${mechanic.hasGuarantee ? `<span id="${id}-guaranteed-badge" class="badge guaranteed hidden">Guaranteed</span>` : ""}
         </div>
+        ${banner.milestone ? `<div class="milestone-line" id="${id}-milestone"></div>` : ""}
 
         <div class="action-row">
           <form id="${id}-add-pulls-form" class="inline-form">
@@ -39,19 +41,22 @@ function columnMarkup(banner: BannerDefinition): string {
             <input id="${id}-name-input" type="text" required>
           </div>
           <div class="form-row">
-            <label for="${id}-pulls-input">Pulls <span class="hint-note">(on top of the current pity of <span id="${id}-pulls-pity-hint">0</span>)</span></label>
+            <label for="${id}-pulls-input">Pulls <span class="hint-note">(on top of ${mechanic.pullsHint} <span id="${id}-pulls-pity-hint">0</span>)</span></label>
             <input id="${id}-pulls-input" type="number" min="0" step="1" required>
           </div>
           ${
-            fiftyFifty
+            options
               ? `<div class="form-row" id="${id}-result-row">
-            <label for="${id}-result-select">50/50 result</label>
+            <label for="${id}-result-select">${mechanic.hasGuarantee ? "50/50 result" : "Result"}</label>
             <select id="${id}-result-select">
-              <option value="win">Won</option>
-              <option value="lost">Lost</option>
+              ${options.map((o) => `<option value="${o.value}">${o.label}</option>`).join("")}
             </select>
-          </div>
-          <div class="form-row hidden" id="${id}-guaranteed-note">
+          </div>`
+              : ""
+          }
+          ${
+            mechanic.hasGuarantee
+              ? `<div class="form-row hidden" id="${id}-guaranteed-note">
             <span class="badge guaranteed">Guaranteed win</span>
           </div>`
               : ""
@@ -66,7 +71,7 @@ function columnMarkup(banner: BannerDefinition): string {
             <tr>
               <th>Name</th>
               <th>Pulls</th>
-              ${fiftyFifty ? "<th>Result</th>" : ""}
+              ${options ? "<th>Result</th>" : ""}
               <th></th>
             </tr>
           </thead>
@@ -76,30 +81,28 @@ function columnMarkup(banner: BannerDefinition): string {
     `;
 }
 
-function resultLabel(result: PullResult | undefined): string {
-  if (result === "win") return "Won";
-  if (result === "lost") return "Lost";
-  return "Guaranteed";
-}
-
-function resultClass(result: PullResult | undefined): string {
-  if (result === "win") return "result-win";
-  if (result === "lost") return "result-lost";
-  return "result-guaranteed";
-}
-
 export function mount(game: GameDefinition): void {
-  byId("banner-columns").innerHTML = game.banners.map(columnMarkup).join("");
+  const limited = game.banners.filter((b) => b.group === "limited");
+  const standard = game.banners.filter((b) => b.group === "standard");
+  byId("banner-columns").innerHTML = limited.map(columnMarkup).join("");
+  byId("standard-banners").classList.toggle("hidden", standard.length === 0);
+  byId("standard-banner-columns").innerHTML = standard.map(columnMarkup).join("");
 }
 
 function renderBanner(banner: BannerDefinition, state: GameState): void {
   const id = banner.id;
   const bannerState = state.banners[id]!;
-  const fiftyFifty = mechanicOf(banner).hasFiftyFifty;
+  const mechanic = mechanicOf(banner);
 
   byId(`${id}-pity-value`).textContent = `${bannerState.pity} / ${banner.curve.hardPity}`;
-  byId(`${id}-pulls-pity-hint`).textContent = String(bannerState.pity);
-  if (fiftyFifty) {
+  byId(`${id}-pulls-pity-hint`).textContent = String(bannerState.pullsSinceLastLog);
+  if (banner.milestone) {
+    const total = totalPulls(bannerState);
+    const { pulls, reward } = banner.milestone;
+    byId(`${id}-milestone`).textContent =
+      total >= pulls ? `✅ ${pulls} total pulls reached — ${reward}` : `${total} / ${pulls} total pulls toward ${reward}`;
+  }
+  if (mechanic.hasGuarantee) {
     byId(`${id}-guaranteed-badge`).classList.toggle("hidden", !bannerState.guaranteed);
     byId(`${id}-result-row`).classList.toggle("hidden", bannerState.guaranteed);
     byId(`${id}-guaranteed-note`).classList.toggle("hidden", !bannerState.guaranteed);
@@ -114,7 +117,7 @@ function renderBanner(banner: BannerDefinition, state: GameState): void {
     tr.innerHTML = `
         <td>${escapeHtml(b.name)}</td>
         <td>${b.pulls}</td>
-        ${fiftyFifty ? `<td class="${resultClass(b.result)}">${resultLabel(b.result)}</td>` : ""}
+        ${mechanic.resultOptions ? `<td class="${mechanic.resultClass(b.result)}">${mechanic.resultLabel(b.result)}</td>` : ""}
         <td class="row-actions">
           <button type="button" data-action="delete" data-id="${escapeHtml(b.id)}">✕</button>
         </td>
