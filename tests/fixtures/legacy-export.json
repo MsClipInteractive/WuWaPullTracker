@@ -1,0 +1,25 @@
+{
+  "currency": {
+    "astrite": 36431,
+    "lunite": 34660,
+    "radiantTide": 37,
+    "forgingTide": 17
+  },
+  "character": {
+    "pity": 4,
+    "guaranteed": false,
+    "sequenceLevel": 0,
+    "history": [
+      { "id": "c-1792698394468-wigx2p", "date": "2026-10-22", "name": "Suoming", "pulls": 58, "result": "guaranteed" },
+      { "id": "c-1792698172127-3zh9go", "date": "2026-10-22", "name": "Encore", "pulls": 71, "result": "lost" },
+      { "id": "c-1790975969026-v8pct0", "date": "2026-10-02", "name": "Hsin", "pulls": 68, "result": "win" }
+    ]
+  },
+  "weapon": {
+    "pity": 0,
+    "history": [
+      { "id": "w-1792698825102-92ct32", "date": "2026-10-22", "name": "Suoming Weapon (Absolute Pulsation)", "pulls": 71 },
+      { "id": "w-1790976331785-bbtdfv", "date": "2026-10-02", "name": "Hsin Weapon (Absolute Pulsation)", "pulls": 54 }
+    ]
+  }
+}
